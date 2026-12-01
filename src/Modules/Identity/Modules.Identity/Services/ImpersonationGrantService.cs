@@ -164,12 +164,15 @@ internal sealed class ImpersonationGrantService(
 
     // ── helpers ─────────────────────────────────────────────────────────
 
-    private static readonly HybridCacheEntryOptions CacheEntryOptions = new()
+    internal static readonly HybridCacheEntryOptions CacheEntryOptions = new()
     {
         // 5-min TTL suffices: sessions are 60 min max and the entry is re-primed on every revoke/end.
         // After expiry the jti is meaningless anyway (JwtBearer rejects on lifetime).
         Expiration = TimeSpan.FromMinutes(5),
-        LocalCacheExpiration = TimeSpan.FromMinutes(1),
+        // A revoke's SetAsync reaches Redis and this node's L1 only; HybridCache has no L1 backplane,
+        // so other nodes keep their L1 copy until it expires. That lifetime is the cross-node revoke
+        // delay the revoke endpoint documents (~1 second); a longer one let a revoked token keep working.
+        LocalCacheExpiration = TimeSpan.FromSeconds(1),
         Flags = HybridCacheEntryFlags.DisableCompression,
     };
 
