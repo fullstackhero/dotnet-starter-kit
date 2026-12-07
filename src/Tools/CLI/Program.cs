@@ -1,31 +1,34 @@
+using AnyCli.Commands.Registration;
+using AnyCli.Help;
+using AnyCli.Localization;
+using AnyCli.SpectreConsole;
 using FSH.CLI.Commands;
 using FSH.CLI.Infrastructure;
-using Spectre.Console.Cli;
+using FSH.CLI.Resources;
+using System.Globalization;
 
-var app = new CommandApp();
+var localization = LocalizationOptions.FromCulture(CultureInfo.CurrentUICulture);
+CliText.Configure(localization);
 
-app.Configure(config =>
-{
-    config.SetApplicationName("fsh");
-    config.SetApplicationVersion(CliVersion.Current);
-
-    // Reject unknown options. Lenient parsing silently drops a typo or the `dotnet new fsh`
-    // spelling (`--aspire false`) and scaffolds a different project than the one asked for.
-    config.UseStrictParsing();
-
-    config.AddCommand<NewCommand>("new")
-        .WithDescription("Create a new FullStackHero .NET project.")
-        .WithExample("new", "MyApp")
-        .WithExample("new", "MyApp", "--no-aspire", "--no-frontend");
-
-    config.AddCommand<DoctorCommand>("doctor")
-        .WithDescription("Check your development environment for required tools.");
-
-    config.AddCommand<InfoCommand>("info")
-        .WithDescription("Show CLI and template version information.");
-
-    config.AddCommand<UpdateCommand>("update")
-        .WithDescription("Update the FSH CLI tool and dotnet new template to the latest version.");
-});
+var app = ConsoleAppBuilder.Create()
+    .WithName(FshConstants.CliCommandName)
+    .WithVersion(CliVersion.Current)
+    .ConfigureLocalization(localization)
+    .ConfigureHelp(help => help
+        .UseLocalizedTextResources(CliStrings.ResourceManager)
+        .UseSpectreHelpRenderer())
+    .ConfigureErrorHandling(errors => errors
+        .UseSpectreErrorWriter()
+        .UseExitCode(CliExitCode.Failure))
+    .ConfigureCommands<CliExitCode>(commands => commands
+        .AddAsyncCommand<NewCommand, NewCommand.Parameters>(
+            "new", HelpText.FromResource(nameof(CliStrings.Command_New_Description)))
+        .AddAsyncCommand<DoctorCommand>(
+            "doctor", HelpText.FromResource(nameof(CliStrings.Command_Doctor_Description)))
+        .AddAsyncCommand<InfoCommand>(
+            "info", HelpText.FromResource(nameof(CliStrings.Command_Info_Description)))
+        .AddAsyncCommand<UpdateCommand>(
+            "update", HelpText.FromResource(nameof(CliStrings.Command_Update_Description))))
+    .Build();
 
 return await app.RunAsync(args).ConfigureAwait(false);

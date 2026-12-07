@@ -1,23 +1,29 @@
 using System.Net.NetworkInformation;
+using AnyCli.Commands.Execution;
+using AnyCli.SpectreConsole;
 using FSH.CLI.Infrastructure;
+using FSH.CLI.Resources;
 using Spectre.Console;
-using Spectre.Console.Cli;
 
 namespace FSH.CLI.Commands;
 
-public sealed class DoctorCommand : AsyncCommand
+public sealed class DoctorCommand : NoParametersAsyncCommand<CliExitCode>
 {
-    public override async Task<int> ExecuteAsync(CommandContext context, CancellationToken cancellationToken)
+    public override async Task<CliExitCode> ExecuteAsync(CommandContext context, CancellationToken cancellationToken)
     {
-        AnsiConsole.MarkupLine($"[bold {FshConstants.AccentColor}]FSH Doctor[/] — checking your development environment");
-        AnsiConsole.WriteLine();
+        ArgumentNullException.ThrowIfNull(context);
+
+        IAnsiConsole console = context.GetAnsiConsole(WritingTo.Output);
+
+        console.MarkupLine($"[bold {FshConstants.AccentColor}]{CliStrings.Doctor_Header}[/]");
+        console.WriteLine();
 
         var checks = new List<DoctorCheck>();
 
-        await AnsiConsole.Status()
+        await console.Status()
             .Spinner(Spinner.Known.Dots)
             .SpinnerStyle(Style.Parse(FshConstants.AccentColor))
-            .StartAsync("Running checks...", async _ =>
+            .StartAsync(CliStrings.Doctor_Status_Running, async _ =>
             {
                 checks.Add(await CheckDotNetSdkAsync(cancellationToken).ConfigureAwait(false));
                 checks.Add(await CheckGitAsync(cancellationToken).ConfigureAwait(false));
@@ -29,43 +35,43 @@ public sealed class DoctorCommand : AsyncCommand
         // Render results
         var table = new Table()
             .Border(TableBorder.Rounded)
-            .AddColumn("Check")
-            .AddColumn("Status")
-            .AddColumn("Details");
+            .AddColumn(CliStrings.Doctor_Column_Check)
+            .AddColumn(CliStrings.Doctor_Column_Status)
+            .AddColumn(CliStrings.Doctor_Column_Details);
 
         foreach (DoctorCheck check in checks)
         {
             string statusMarkup = check.Status switch
             {
-                CheckStatus.Pass => $"[{FshConstants.SuccessColor}]PASS[/]",
-                CheckStatus.Warn => $"[{FshConstants.WarningColor}]WARN[/]",
-                CheckStatus.Fail => $"[{FshConstants.ErrorColor}]FAIL[/]",
-                _ => "[dim]?[/]"
+                CheckStatus.Pass => $"[{FshConstants.SuccessColor}]{CliStrings.Doctor_Status_Pass}[/]",
+                CheckStatus.Warn => $"[{FshConstants.WarningColor}]{CliStrings.Doctor_Status_Warn}[/]",
+                CheckStatus.Fail => $"[{FshConstants.ErrorColor}]{CliStrings.Doctor_Status_Fail}[/]",
+                _ => $"[dim]{CliStrings.Doctor_Status_Unknown}[/]"
             };
 
             table.AddRow(check.Name, statusMarkup, check.Detail.EscapeMarkup());
         }
 
-        AnsiConsole.Write(table);
-        AnsiConsole.WriteLine();
+        console.Write(table);
+        console.WriteLine();
 
         bool hasFailures = checks.Exists(c => c.Status == CheckStatus.Fail);
         bool hasWarnings = checks.Exists(c => c.Status == CheckStatus.Warn);
 
         if (!hasFailures && !hasWarnings)
         {
-            AnsiConsole.MarkupLine($"[{FshConstants.SuccessColor}]All checks passed. You're ready to go![/]");
+            console.MarkupLine($"[{FshConstants.SuccessColor}]{CliStrings.Doctor_AllPassed.EscapeMarkup()}[/]");
         }
         else if (hasFailures)
         {
-            AnsiConsole.MarkupLine($"[{FshConstants.ErrorColor}]Some required tools are missing. Install them before continuing.[/]");
+            console.MarkupLine($"[{FshConstants.ErrorColor}]{CliStrings.Doctor_Failures.EscapeMarkup()}[/]");
         }
         else
         {
-            AnsiConsole.MarkupLine($"[{FshConstants.WarningColor}]Some optional checks need attention. See details above.[/]");
+            console.MarkupLine($"[{FshConstants.WarningColor}]{CliStrings.Doctor_Warnings.EscapeMarkup()}[/]");
         }
 
-        return hasFailures ? 1 : 0;
+        return hasFailures ? CliExitCode.Failure : CliExitCode.Success;
     }
 
     private static async Task<DoctorCheck> CheckDotNetSdkAsync(CancellationToken cancellationToken)
@@ -73,14 +79,16 @@ public sealed class DoctorCommand : AsyncCommand
         (bool ok, string version) = await ProcessRunner.CaptureAsync("dotnet", "--version", cancellationToken)
             .ConfigureAwait(false);
 
-        if (!ok) return new(".NET SDK", CheckStatus.Fail, "Not found. Install from https://dotnet.microsoft.com");
+        if (!ok) return new(CliStrings.Doctor_Check_DotNetSdk, CheckStatus.Fail, CliStrings.Doctor_DotNet_NotFound);
 
         // Any SDK from 10 up builds the net10.0 solution; a newer major (11, 12, ...) is fine.
         string major = version.Split('.', 2)[0];
         bool supported = int.TryParse(major, System.Globalization.NumberStyles.None,
             System.Globalization.CultureInfo.InvariantCulture, out int majorVersion) && majorVersion >= 10;
-        return new(".NET SDK", supported ? CheckStatus.Pass : CheckStatus.Fail,
-            supported ? $"v{version}" : $"v{version} (requires .NET 10+)");
+        return new(CliStrings.Doctor_Check_DotNetSdk, supported ? CheckStatus.Pass : CheckStatus.Fail,
+            supported
+                ? CliText.Format(CliStrings.Doctor_DotNet_Version, version)
+                : CliText.Format(CliStrings.Doctor_DotNet_Unsupported, version));
     }
 
     private static async Task<DoctorCheck> CheckGitAsync(CancellationToken cancellationToken)
@@ -88,8 +96,8 @@ public sealed class DoctorCommand : AsyncCommand
         (bool ok, string version) = await ProcessRunner.CaptureAsync("git", "--version", cancellationToken)
             .ConfigureAwait(false);
 
-        return new("Git", ok ? CheckStatus.Pass : CheckStatus.Warn,
-            ok ? version : "Not found. Install from https://git-scm.com");
+        return new(CliStrings.Doctor_Check_Git, ok ? CheckStatus.Pass : CheckStatus.Warn,
+            ok ? version : CliStrings.Doctor_Git_NotFound);
     }
 
     private static async Task<DoctorCheck> CheckDockerAsync(CancellationToken cancellationToken)
@@ -98,15 +106,15 @@ public sealed class DoctorCommand : AsyncCommand
             .ConfigureAwait(false);
 
         if (!installed)
-            return new("Docker", CheckStatus.Fail, "Not found. Install from https://docker.com");
+            return new(CliStrings.Doctor_Check_Docker, CheckStatus.Fail, CliStrings.Doctor_Docker_NotFound);
 
         (bool running, _) = await ProcessRunner.CaptureAsync("docker", "info", cancellationToken)
             .ConfigureAwait(false);
 
         if (!running)
-            return new("Docker", CheckStatus.Warn, "Installed but not running. Start Docker Desktop.");
+            return new(CliStrings.Doctor_Check_Docker, CheckStatus.Warn, CliStrings.Doctor_Docker_NotRunning);
 
-        return new("Docker", CheckStatus.Pass, version.Split('\n')[0]);
+        return new(CliStrings.Doctor_Check_Docker, CheckStatus.Pass, version.Split('\n')[0]);
     }
 
     private static async Task<DoctorCheck> CheckFshTemplateAsync(CancellationToken cancellationToken)
@@ -115,11 +123,13 @@ public sealed class DoctorCommand : AsyncCommand
             .ConfigureAwait(false);
 
         if (version is null)
-            return new("FSH Template", CheckStatus.Warn,
-                $"Not installed. Run: dotnet new install {FshConstants.TemplatePackageId}");
+            return new(CliStrings.Doctor_Check_Template, CheckStatus.Warn,
+                CliText.Format(CliStrings.Doctor_Template_NotFound, FshConstants.TemplatePackageId));
 
-        string detail = char.IsDigit(version[0]) ? $"v{version}" : version;
-        return new("FSH Template", CheckStatus.Pass, detail);
+        string detail = char.IsDigit(version[0])
+            ? CliText.Format(CliStrings.Info_VersionPrefix, version)
+            : version;
+        return new(CliStrings.Doctor_Check_Template, CheckStatus.Pass, detail);
     }
 
     private static DoctorCheck CheckPorts()
@@ -134,16 +144,18 @@ public sealed class DoctorCommand : AsyncCommand
         }
         catch
         {
-            return new("Ports", CheckStatus.Pass, "Could not check (assuming available)");
+            return new(CliStrings.Doctor_Check_Ports, CheckStatus.Pass, CliStrings.Doctor_Ports_Unknown);
         }
 
         inUse.AddRange(ports.Where(port =>
             Array.Exists(connections, c => c.LocalEndPoint.Port == port)));
 
         if (inUse.Count == 0)
-            return new("Ports", CheckStatus.Pass, $"All available ({string.Join(", ", ports)})");
+            return new(CliStrings.Doctor_Check_Ports, CheckStatus.Pass,
+                CliText.Format(CliStrings.Doctor_Ports_Available, string.Join(", ", ports)));
 
-        return new("Ports", CheckStatus.Warn, $"In use: {string.Join(", ", inUse)}");
+        return new(CliStrings.Doctor_Check_Ports, CheckStatus.Warn,
+            CliText.Format(CliStrings.Doctor_Ports_InUse, string.Join(", ", inUse)));
     }
 
     private sealed record DoctorCheck(string Name, CheckStatus Status, string Detail);

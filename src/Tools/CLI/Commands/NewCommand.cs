@@ -1,119 +1,122 @@
-using System.ComponentModel;
 using System.Security.Cryptography;
+using AnyCli.Commands.Execution;
+using AnyCli.Help;
+using AnyCli.Parameters.Arguments;
+using AnyCli.Parameters.Options;
+using AnyCli.SpectreConsole;
 using FSH.CLI.Infrastructure;
+using FSH.CLI.Resources;
 using Spectre.Console;
-using Spectre.Console.Cli;
 
 namespace FSH.CLI.Commands;
 
-public sealed class NewCommand : AsyncCommand<NewCommand.Settings>
+public sealed partial class NewCommand : IAsyncCommand<NewCommand.Parameters, CliExitCode>
 {
-    public sealed class Settings : CommandSettings
+    public sealed partial record Parameters
     {
-        [Description("Project name (e.g., MyApp). Used for solution, namespaces, and folder names.")]
-        [CommandArgument(0, "[name]")]
+        [OptionalArgument(0)]
+        [HelpDescription(ResourceKey = nameof(CliStrings.New_Parameter_Name))]
         public string? Name { get; init; }
 
-        [Description("Output directory. Defaults to ./<name>.")]
-        [CommandOption("-o|--output")]
+        [Option("--output", "-o")]
+        [HelpDescription(ResourceKey = nameof(CliStrings.New_Parameter_Output))]
         public string? Output { get; init; }
 
-        [Description("Exclude the .NET Aspire AppHost project.")]
-        [CommandOption("--no-aspire")]
-        [DefaultValue(false)]
+        [Option("--no-aspire")]
+        [HelpDescription(ResourceKey = nameof(CliStrings.New_Parameter_NoAspire))]
         public bool NoAspire { get; init; }
 
-        [Description("Exclude the React admin + dashboard client apps.")]
-        [CommandOption("--no-frontend")]
-        [DefaultValue(false)]
+        [Option("--no-frontend")]
+        [HelpDescription(ResourceKey = nameof(CliStrings.New_Parameter_NoFrontend))]
         public bool NoFrontend { get; init; }
 
-        [Description("Exclude the AI coding guides (AGENTS.md, CLAUDE.md, GEMINI.md, .agents/).")]
-        [CommandOption("--no-agents")]
-        [DefaultValue(false)]
+        [Option("--no-agents")]
+        [HelpDescription(ResourceKey = nameof(CliStrings.New_Parameter_NoAgents))]
         public bool NoAgents { get; init; }
 
-        [Description("Skip 'npm install' for the React apps after scaffolding.")]
-        [CommandOption("--skip-install")]
-        [DefaultValue(false)]
+        [Option("--skip-install")]
+        [HelpDescription(ResourceKey = nameof(CliStrings.New_Parameter_SkipInstall))]
         public bool SkipInstall { get; init; }
 
-        [Description("Skip interactive prompts and use defaults.")]
-        [CommandOption("--non-interactive")]
-        [DefaultValue(false)]
+        [Option("--non-interactive")]
+        [HelpDescription(ResourceKey = nameof(CliStrings.New_Parameter_NonInteractive))]
         public bool NonInteractive { get; init; }
 
-        [Description("Initialize a git repository in the output directory.")]
-        [CommandOption("--git")]
-        [DefaultValue(true)]
-        public bool InitGit { get; init; }
+        [Option("--git")]
+        [HelpDescription(ResourceKey = nameof(CliStrings.New_Parameter_InitGit))]
+        public bool InitGit { get; init; } = true;
 
-        [Description("Show what would be created without actually creating anything.")]
-        [CommandOption("--dry-run")]
-        [DefaultValue(false)]
+        [Option("--dry-run")]
+        [HelpDescription(ResourceKey = nameof(CliStrings.New_Parameter_DryRun))]
         public bool DryRun { get; init; }
     }
 
-    public override async Task<int> ExecuteAsync(CommandContext context, Settings settings, CancellationToken cancellationToken)
+    public async Task<CliExitCode> ExecuteAsync(
+        CommandContext context,
+        Parameters parameters,
+        CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(parameters);
 
-        PrintBanner();
+        IAnsiConsole console = context.GetAnsiConsole(WritingTo.Output);
+
+        PrintBanner(console);
 
         // 1. Gather inputs (interactive or from arguments)
-        string name = await ResolveNameAsync(settings, cancellationToken).ConfigureAwait(false);
+        string name = await ResolveNameAsync(console, parameters, cancellationToken).ConfigureAwait(false);
 
         string? validationError = ProjectNameValidator.Validate(name);
         if (validationError is not null)
         {
-            AnsiConsole.MarkupLine($"[{FshConstants.ErrorColor}]{validationError.EscapeMarkup()}[/]");
-            return 1;
+            console.MarkupLine($"[{FshConstants.ErrorColor}]{validationError.EscapeMarkup()}[/]");
+            return CliExitCode.Failure;
         }
 
-        bool aspire = await ResolveAspireAsync(settings, cancellationToken).ConfigureAwait(false);
+        bool aspire = await ResolveAspireAsync(console, parameters, cancellationToken).ConfigureAwait(false);
 
-        bool frontend = await ResolveFrontendAsync(settings, cancellationToken).ConfigureAwait(false);
+        bool frontend = await ResolveFrontendAsync(console, parameters, cancellationToken).ConfigureAwait(false);
 
-        bool agents = !settings.NoAgents;
+        bool agents = !parameters.NoAgents;
 
-        string output = settings.Output ?? Path.GetFullPath(name);
+        string output = parameters.Output ?? Path.GetFullPath(name);
 
         // 2. Check for existing directory
         if (Directory.Exists(output) && Directory.EnumerateFileSystemEntries(output).Any())
         {
-            AnsiConsole.MarkupLine($"[{FshConstants.WarningColor}]Directory '{output}' already exists and is not empty.[/]");
+            console.MarkupLine($"[{FshConstants.WarningColor}]{CliText.Format(CliStrings.New_DirectoryExists, output.EscapeMarkup())}[/]");
 
-            if (settings.NonInteractive)
+            if (parameters.NonInteractive)
             {
-                AnsiConsole.MarkupLine($"[{FshConstants.ErrorColor}]Use --output to specify a different directory, or delete the existing one.[/]");
-                return 1;
+                console.MarkupLine($"[{FshConstants.ErrorColor}]{CliStrings.New_DirectoryExistsHint.EscapeMarkup()}[/]");
+                return CliExitCode.Failure;
             }
 
-            bool overwrite = await new ConfirmationPrompt("Overwrite existing directory?") { DefaultValue = false }
-                .ShowAsync(AnsiConsole.Console, cancellationToken).ConfigureAwait(false);
+            bool overwrite = await new ConfirmationPrompt(CliStrings.New_OverwritePrompt) { DefaultValue = false }
+                .ShowAsync(console, cancellationToken).ConfigureAwait(false);
 
-            if (!overwrite) return 1;
+            if (!overwrite) return CliExitCode.Failure;
         }
 
         // 3. Print summary
-        PrintSummary(name, aspire, frontend, agents, output, settings.DryRun);
+        PrintSummary(console, name, aspire, frontend, agents, output, parameters.DryRun);
 
-        if (settings.DryRun)
+        if (parameters.DryRun)
         {
-            AnsiConsole.MarkupLine($"[{FshConstants.DimColor}]Dry run — no files were created.[/]");
-            return 0;
+            console.MarkupLine($"[{FshConstants.DimColor}]{CliStrings.New_DryRunComplete.EscapeMarkup()}[/]");
+            return CliExitCode.Success;
         }
 
         // 4. Ensure template is installed
-        if (!await EnsureTemplateInstalledAsync(cancellationToken).ConfigureAwait(false))
-            return 1;
+        if (!await EnsureTemplateInstalledAsync(console, cancellationToken).ConfigureAwait(false))
+            return CliExitCode.Failure;
 
         // 5. Scaffold project
-        int result = await ScaffoldProjectAsync(name, aspire, frontend, agents, output, cancellationToken).ConfigureAwait(false);
+        int result = await ScaffoldProjectAsync(console, name, aspire, frontend, agents, output, cancellationToken).ConfigureAwait(false);
         if (result != 0)
         {
-            AnsiConsole.MarkupLine($"[{FshConstants.ErrorColor}]Scaffolding failed. Check the output above for errors.[/]");
-            return 1;
+            console.MarkupLine($"[{FshConstants.ErrorColor}]{CliStrings.New_ScaffoldFailed.EscapeMarkup()}[/]");
+            return CliExitCode.Failure;
         }
 
         // 6. Generate per-project dev secrets + a ready-to-run docker-compose .env
@@ -121,41 +124,44 @@ public sealed class NewCommand : AsyncCommand<NewCommand.Settings>
         bool dockerEnvReady = GenerateDockerEnv(output);
 
         // 7. Install frontend dependencies (npm install in both React apps)
-        if (frontend && !settings.SkipInstall)
+        if (frontend && !parameters.SkipInstall)
         {
-            await InstallFrontendAsync(output, cancellationToken).ConfigureAwait(false);
+            await InstallFrontendAsync(console, output, cancellationToken).ConfigureAwait(false);
         }
 
         // 8. Initialize git (after files settle, so the initial commit is complete)
-        if (settings.InitGit)
+        if (parameters.InitGit)
         {
-            await InitGitRepoAsync(output, cancellationToken).ConfigureAwait(false);
+            await InitGitRepoAsync(console, output, cancellationToken).ConfigureAwait(false);
         }
 
         // 9. Check for CLI updates (non-blocking, best-effort)
-        await CheckForUpdatesAsync(cancellationToken).ConfigureAwait(false);
+        await CheckForUpdatesAsync(console, cancellationToken).ConfigureAwait(false);
 
         // 10. Print next steps
-        PrintNextSteps(name, aspire, frontend, settings.SkipInstall, dockerEnvReady);
+        PrintNextSteps(console, name, aspire, frontend, parameters.SkipInstall, dockerEnvReady);
 
-        return 0;
+        return CliExitCode.Success;
     }
 
-    private static void PrintBanner()
+    private static void PrintBanner(IAnsiConsole console)
     {
-        AnsiConsole.Write(new FigletText("fsh").Color(Color.DodgerBlue1));
-        AnsiConsole.MarkupLine("[bold]FullStackHero .NET Starter Kit[/]");
-        AnsiConsole.WriteLine();
+        console.Write(new FigletText(FshConstants.CliCommandName).Color(Color.DodgerBlue1));
+        console.MarkupLine($"[bold]{CliStrings.New_Banner_Subtitle.EscapeMarkup()}[/]");
+        console.WriteLine();
     }
 
-    private static async Task<string> ResolveNameAsync(Settings settings, CancellationToken cancellationToken)
+    private static async Task<string> ResolveNameAsync(
+        IAnsiConsole console,
+        Parameters parameters,
+        CancellationToken cancellationToken)
     {
-        if (settings.Name is not null) return settings.Name;
+        if (parameters.Name is not null) return parameters.Name;
 
-        if (settings.NonInteractive)
-            throw new InvalidOperationException("Project name is required in non-interactive mode. Pass it as: fsh new <name>");
+        if (parameters.NonInteractive)
+            throw new InvalidOperationException(CliStrings.New_NameRequired);
 
-        return await new TextPrompt<string>($"[{FshConstants.AccentColor}]Project name:[/]")
+        return await new TextPrompt<string>($"[{FshConstants.AccentColor}]{CliStrings.New_ProjectNamePrompt}[/]")
             .Validate(input =>
             {
                 string? error = ProjectNameValidator.Validate(input);
@@ -163,43 +169,58 @@ public sealed class NewCommand : AsyncCommand<NewCommand.Settings>
                     ? ValidationResult.Success()
                     : ValidationResult.Error(error);
             })
-            .ShowAsync(AnsiConsole.Console, cancellationToken).ConfigureAwait(false);
+            .ShowAsync(console, cancellationToken).ConfigureAwait(false);
     }
 
-    private static async Task<bool> ResolveAspireAsync(Settings settings, CancellationToken cancellationToken)
+    private static async Task<bool> ResolveAspireAsync(
+        IAnsiConsole console,
+        Parameters parameters,
+        CancellationToken cancellationToken)
     {
-        if (settings.NoAspire) return false;
-        if (settings.NonInteractive) return true;
+        if (parameters.NoAspire) return false;
+        if (parameters.NonInteractive) return true;
 
-        return await new ConfirmationPrompt($"[{FshConstants.AccentColor}]Include .NET Aspire AppHost?[/]")
-            { DefaultValue = true }
-            .ShowAsync(AnsiConsole.Console, cancellationToken).ConfigureAwait(false);
+        return await new ConfirmationPrompt($"[{FshConstants.AccentColor}]{CliStrings.New_IncludeAspirePrompt}[/]")
+        { DefaultValue = true }
+            .ShowAsync(console, cancellationToken).ConfigureAwait(false);
     }
 
-    private static async Task<bool> ResolveFrontendAsync(Settings settings, CancellationToken cancellationToken)
+    private static async Task<bool> ResolveFrontendAsync(
+        IAnsiConsole console,
+        Parameters parameters,
+        CancellationToken cancellationToken)
     {
-        if (settings.NoFrontend) return false;
-        if (settings.NonInteractive) return true;
+        if (parameters.NoFrontend) return false;
+        if (parameters.NonInteractive) return true;
 
-        return await new ConfirmationPrompt($"[{FshConstants.AccentColor}]Include the React admin + dashboard apps?[/]")
-            { DefaultValue = true }
-            .ShowAsync(AnsiConsole.Console, cancellationToken).ConfigureAwait(false);
+        return await new ConfirmationPrompt($"[{FshConstants.AccentColor}]{CliStrings.New_IncludeFrontendPrompt}[/]")
+        { DefaultValue = true }
+            .ShowAsync(console, cancellationToken).ConfigureAwait(false);
     }
 
-    private static void PrintSummary(string name, bool aspire, bool frontend, bool agents, string output, bool dryRun)
+    private static void PrintSummary(
+        IAnsiConsole console,
+        string name,
+        bool aspire,
+        bool frontend,
+        bool agents,
+        string output,
+        bool dryRun)
     {
-        AnsiConsole.WriteLine();
+        console.WriteLine();
 
-        string mode = dryRun ? " [yellow](dry run)[/]" : "";
-        AnsiConsole.MarkupLine($"[bold]Creating project:[/] {name.EscapeMarkup()}{mode}");
-        AnsiConsole.MarkupLine($"  [{FshConstants.DimColor}]Aspire:[/]    {(aspire ? "yes" : "no")}");
-        AnsiConsole.MarkupLine($"  [{FshConstants.DimColor}]Frontend:[/]  {(frontend ? "yes (admin + dashboard)" : "no")}");
-        AnsiConsole.MarkupLine($"  [{FshConstants.DimColor}]AI guides:[/] {(agents ? "yes (AGENTS.md, CLAUDE.md, GEMINI.md, .agents/)" : "no")}");
-        AnsiConsole.MarkupLine($"  [{FshConstants.DimColor}]Output:[/]    {output.EscapeMarkup()}");
-        AnsiConsole.WriteLine();
+        string mode = dryRun ? $" [{FshConstants.WarningColor}]{CliStrings.New_Summary_DryRun}[/]" : "";
+        console.MarkupLine($"[bold]{CliStrings.New_Summary_Heading}[/] {name.EscapeMarkup()}{mode}");
+        console.MarkupLine($"  [{FshConstants.DimColor}]{CliStrings.New_Summary_Aspire}[/]    {(aspire ? CliStrings.New_Summary_Yes : CliStrings.New_Summary_No)}");
+        console.MarkupLine($"  [{FshConstants.DimColor}]{CliStrings.New_Summary_Frontend}[/]  {(frontend ? CliStrings.New_Summary_FrontendYes : CliStrings.New_Summary_No)}");
+        console.MarkupLine($"  [{FshConstants.DimColor}]{CliStrings.New_Summary_AiGuides}[/] {(agents ? CliStrings.New_Summary_AiGuidesYes : CliStrings.New_Summary_No)}");
+        console.MarkupLine($"  [{FshConstants.DimColor}]{CliStrings.New_Summary_Output}[/]    {output.EscapeMarkup()}");
+        console.WriteLine();
     }
 
-    private static async Task<bool> EnsureTemplateInstalledAsync(CancellationToken cancellationToken)
+    private static async Task<bool> EnsureTemplateInstalledAsync(
+        IAnsiConsole console,
+        CancellationToken cancellationToken)
     {
         // The CLI passes template parameters that only exist from its own version on (e.g. 10.0.0
         // has no --agents), so an older installed template fails the scaffold. Install the
@@ -217,11 +238,12 @@ public sealed class NewCommand : AsyncCommand<NewCommand.Settings>
             ? $"{FshConstants.TemplatePackageId}::{cliVersion}"
             : FshConstants.TemplatePackageId;
 
-        AnsiConsole.MarkupLine(installed is null
-            ? $"[{FshConstants.WarningColor}]FSH template not found. Installing {package.EscapeMarkup()}...[/]"
-            : $"[{FshConstants.WarningColor}]FSH template v{installed.EscapeMarkup()} is older than this CLI. Installing {package.EscapeMarkup()}...[/]");
+        console.MarkupLine(installed is null
+            ? $"[{FshConstants.WarningColor}]{CliText.Format(CliStrings.New_Template_NotFound, package.EscapeMarkup())}[/]"
+            : $"[{FshConstants.WarningColor}]{CliText.Format(CliStrings.New_Template_Older, installed.EscapeMarkup(), package.EscapeMarkup())}[/]");
 
-        await ProcessRunner.RunAsync("dotnet", $"new install {package}", cancellationToken: cancellationToken)
+        await ProcessRunner.RunAsync(
+            "dotnet", $"new install {package}", console, cancellationToken: cancellationToken)
             .ConfigureAwait(false);
 
         // Verify by version, not exit code (workload warnings can make it non-zero).
@@ -232,19 +254,25 @@ public sealed class NewCommand : AsyncCommand<NewCommand.Settings>
 
         if (!ok)
         {
-            AnsiConsole.MarkupLine($"[{FshConstants.ErrorColor}]Failed to install the template. Run manually:[/] dotnet new install {package.EscapeMarkup()}");
+            console.MarkupLine($"[{FshConstants.ErrorColor}]{CliText.Format(CliStrings.New_Template_InstallFailed, package.EscapeMarkup())}[/]");
         }
 
         return ok;
     }
 
     private static async Task<int> ScaffoldProjectAsync(
-        string name, bool aspire, bool frontend, bool agents, string output, CancellationToken cancellationToken)
+        IAnsiConsole console,
+        string name,
+        bool aspire,
+        bool frontend,
+        bool agents,
+        string output,
+        CancellationToken cancellationToken)
     {
-        (int exitCode, string log) = await AnsiConsole.Status()
+        (int exitCode, string log) = await console.Status()
             .Spinner(Spinner.Known.Dots)
             .SpinnerStyle(Style.Parse(FshConstants.AccentColor))
-            .StartAsync("Scaffolding project...", async _ =>
+            .StartAsync(CliStrings.New_Status_Scaffolding, async _ =>
             {
                 string aspireFlag = aspire ? "true" : "false";
                 string frontendFlag = frontend ? "true" : "false";
@@ -270,57 +298,69 @@ public sealed class NewCommand : AsyncCommand<NewCommand.Settings>
         {
             // The scaffold runs quietly; on failure show what dotnet new said.
             foreach (string line in log.Split('\n', StringSplitOptions.RemoveEmptyEntries))
-                AnsiConsole.MarkupLine($"  [{FshConstants.ErrorColor}]{line.TrimEnd().EscapeMarkup()}[/]");
+                console.MarkupLine($"  [{FshConstants.ErrorColor}]{line.TrimEnd().EscapeMarkup()}[/]");
         }
 
         return exitCode;
     }
 
-    private static async Task InitGitRepoAsync(string output, CancellationToken cancellationToken)
+    private static async Task InitGitRepoAsync(
+        IAnsiConsole console,
+        string output,
+        CancellationToken cancellationToken)
     {
         if (Directory.Exists(Path.Combine(output, ".git")))
             return;
 
-        await AnsiConsole.Status()
+        await console.Status()
             .Spinner(Spinner.Known.Dots)
             .SpinnerStyle(Style.Parse(FshConstants.AccentColor))
-            .StartAsync("Initializing git repository...", async _ =>
+            .StartAsync(CliStrings.New_Status_InitializingGit, async _ =>
             {
-                await ProcessRunner.RunAsync("git", "init", output, showOutput: false, cancellationToken: cancellationToken)
+                await ProcessRunner.RunAsync("git", "init", console, output, showOutput: false, cancellationToken: cancellationToken)
                     .ConfigureAwait(false);
                 // Force the initial branch to main on every git version via symbolic-ref on the
                 // unborn HEAD, regardless of the user's configured default-branch setting.
-                await ProcessRunner.RunAsync("git", "symbolic-ref HEAD refs/heads/main", output, showOutput: false, cancellationToken: cancellationToken)
+                await ProcessRunner.RunAsync("git", "symbolic-ref HEAD refs/heads/main", console, output, showOutput: false, cancellationToken: cancellationToken)
                     .ConfigureAwait(false);
-                await ProcessRunner.RunAsync("git", "add -A", output, showOutput: false, cancellationToken: cancellationToken)
+                await ProcessRunner.RunAsync("git", "add -A", console, output, showOutput: false, cancellationToken: cancellationToken)
                     .ConfigureAwait(false);
-                await ProcessRunner.RunAsync("git", "commit -m \"Initial project from FullStackHero .NET Starter Kit\"", output, showOutput: false, cancellationToken: cancellationToken)
+                await ProcessRunner.RunAsync(
+                    "git",
+                    $"commit -m \"{CliStrings.New_Git_InitialCommit}\"",
+                    console,
+                    output,
+                    showOutput: false,
+                    cancellationToken: cancellationToken)
                     .ConfigureAwait(false);
             }).ConfigureAwait(false);
     }
 
-    private static async Task InstallFrontendAsync(string output, CancellationToken cancellationToken)
+    private static async Task InstallFrontendAsync(
+        IAnsiConsole console,
+        string output,
+        CancellationToken cancellationToken)
     {
         foreach (string app in (string[])["admin", "dashboard"])
         {
             string appDir = Path.Combine(output, "clients", app);
             if (!Directory.Exists(appDir)) continue;
 
-            await AnsiConsole.Status()
+            await console.Status()
                 .Spinner(Spinner.Known.Dots)
                 .SpinnerStyle(Style.Parse(FshConstants.AccentColor))
-                .StartAsync($"Installing {app} dependencies (npm install)...", async _ =>
+                .StartAsync(CliText.Format(CliStrings.New_Status_InstallingNpm, app), async _ =>
                 {
                     try
                     {
-                        int code = await RunNpmAsync("install --no-audit --no-fund", appDir, cancellationToken)
+                        int code = await RunNpmAsync(console, "install --no-audit --no-fund", appDir, cancellationToken)
                             .ConfigureAwait(false);
                         if (code != 0)
-                            AnsiConsole.MarkupLine($"[{FshConstants.WarningColor}]npm install failed for clients/{app}. Run it manually before 'npm run dev'.[/]");
+                            console.MarkupLine($"[{FshConstants.WarningColor}]{CliText.Format(CliStrings.New_Npm_InstallFailed, app).EscapeMarkup()}[/]");
                     }
                     catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or FileNotFoundException)
                     {
-                        AnsiConsole.MarkupLine($"[{FshConstants.WarningColor}]npm not found — skipped clients/{app}. Install Node.js, then run 'npm install' there.[/]");
+                        console.MarkupLine($"[{FshConstants.WarningColor}]{CliText.Format(CliStrings.New_Npm_NotFound, app).EscapeMarkup()}[/]");
                     }
                 }).ConfigureAwait(false);
         }
@@ -328,11 +368,11 @@ public sealed class NewCommand : AsyncCommand<NewCommand.Settings>
 
     // npm is a batch shim (npm.cmd) on Windows, so it can't be launched directly via
     // CreateProcess (UseShellExecute=false); route it through cmd.exe there.
-    private static Task<int> RunNpmAsync(string args, string workingDirectory, CancellationToken cancellationToken)
+    private static Task<int> RunNpmAsync(IAnsiConsole console, string args, string workingDirectory, CancellationToken cancellationToken)
     {
         return OperatingSystem.IsWindows()
-            ? ProcessRunner.RunAsync("cmd.exe", $"/c npm {args}", workingDirectory, showOutput: false, cancellationToken: cancellationToken)
-            : ProcessRunner.RunAsync("npm", args, workingDirectory, showOutput: false, cancellationToken: cancellationToken);
+            ? ProcessRunner.RunAsync("cmd.exe", $"/c npm {args}", console, workingDirectory, showOutput: false, cancellationToken: cancellationToken)
+            : ProcessRunner.RunAsync("npm", args, console, workingDirectory, showOutput: false, cancellationToken: cancellationToken);
     }
 
     // Replace the shared dev signing-key placeholder with a unique per-project key so two
@@ -420,7 +460,9 @@ public sealed class NewCommand : AsyncCommand<NewCommand.Settings>
         return new string(chars);
     }
 
-    private static async Task CheckForUpdatesAsync(CancellationToken cancellationToken)
+    private static async Task CheckForUpdatesAsync(
+        IAnsiConsole console,
+        CancellationToken cancellationToken)
     {
         try
         {
@@ -431,9 +473,9 @@ public sealed class NewCommand : AsyncCommand<NewCommand.Settings>
 
             if (VersionComparer.IsNewer(latest, currentVersion))
             {
-                AnsiConsole.WriteLine();
-                AnsiConsole.MarkupLine($"[{FshConstants.WarningColor}]A newer version of FSH CLI is available: {latest} (current: {currentVersion})[/]");
-                AnsiConsole.MarkupLine($"[{FshConstants.DimColor}]Run 'fsh update' to upgrade.[/]");
+                console.WriteLine();
+                console.MarkupLine($"[{FshConstants.WarningColor}]{CliText.Format(CliStrings.New_Update_Available, latest ?? string.Empty, currentVersion).EscapeMarkup()}[/]");
+                console.MarkupLine($"[{FshConstants.DimColor}]{CliStrings.New_Update_Hint.EscapeMarkup()}[/]");
             }
         }
         catch
@@ -442,44 +484,50 @@ public sealed class NewCommand : AsyncCommand<NewCommand.Settings>
         }
     }
 
-    private static void PrintNextSteps(string name, bool aspire, bool frontend, bool skipInstall, bool dockerEnvReady)
+    private static void PrintNextSteps(
+        IAnsiConsole console,
+        string name,
+        bool aspire,
+        bool frontend,
+        bool skipInstall,
+        bool dockerEnvReady)
     {
-        AnsiConsole.WriteLine();
-        AnsiConsole.Write(new Rule($"[{FshConstants.SuccessColor}]Project created successfully![/]").RuleStyle(FshConstants.SuccessColor));
-        AnsiConsole.WriteLine();
+        console.WriteLine();
+        console.Write(new Rule($"[{FshConstants.SuccessColor}]{CliStrings.New_Success}[/]").RuleStyle(FshConstants.SuccessColor));
+        console.WriteLine();
 
         string runProject = aspire
             ? $"src/Host/{name}.AppHost"
             : $"src/Host/{name}.Api";
 
-        var tree = new Tree($"[bold {FshConstants.AccentColor}]Next Steps[/]");
-        tree.AddNode($"[bold]cd[/] {name.EscapeMarkup()}");
-        tree.AddNode($"[bold]dotnet run[/] --project {runProject.EscapeMarkup()}");
+        var tree = new Tree($"[bold {FshConstants.AccentColor}]{CliStrings.New_NextSteps_Title}[/]");
+        tree.AddNode($"[bold]{CliText.Format(CliStrings.New_NextSteps_Cd, name).EscapeMarkup()}[/]");
+        tree.AddNode($"[bold]{CliText.Format(CliStrings.New_NextSteps_Run, runProject).EscapeMarkup()}[/]");
 
         if (aspire)
         {
-            tree.AddNode($"[{FshConstants.DimColor}]Aspire dashboard:[/] https://localhost:{FshConstants.AspireDashboardPort}");
+            tree.AddNode($"[dim]{CliText.Format(CliStrings.New_NextSteps_AspireDashboard, FshConstants.AspireDashboardPort).EscapeMarkup()}[/]");
             if (frontend)
-                tree.AddNode($"[{FshConstants.DimColor}]Aspire launches the admin + dashboard apps automatically.[/]");
+                tree.AddNode($"[dim]{CliStrings.New_NextSteps_AspireFrontend.EscapeMarkup()}[/]");
         }
         else if (frontend)
         {
-            tree.AddNode("[bold]cd[/] clients/admin && [bold]npm run dev[/]      [dim](→ http://localhost:5173)[/]");
-            tree.AddNode("[bold]cd[/] clients/dashboard && [bold]npm run dev[/]  [dim](→ http://localhost:5174)[/]");
+            tree.AddNode($"[bold]{CliStrings.New_NextSteps_AdminApp.EscapeMarkup()}[/]");
+            tree.AddNode($"[bold]{CliStrings.New_NextSteps_DashboardApp.EscapeMarkup()}[/]");
         }
 
         if (frontend && skipInstall)
-            tree.AddNode($"[{FshConstants.WarningColor}]Run 'npm install' in clients/admin and clients/dashboard first.[/]");
+            tree.AddNode($"[yellow]{CliStrings.New_NextSteps_NpmInstallHint.EscapeMarkup()}[/]");
 
-        tree.AddNode($"[{FshConstants.DimColor}]API docs:[/]         https://localhost:{FshConstants.ApiHttpsPort}/scalar");
-        tree.AddNode($"[{FshConstants.DimColor}]Health check:[/]     https://localhost:{FshConstants.ApiHttpsPort}/health/live");
+        tree.AddNode($"[dim]{CliText.Format(CliStrings.New_NextSteps_ApiDocs, FshConstants.ApiHttpsPort).EscapeMarkup()}[/]");
+        tree.AddNode($"[dim]{CliText.Format(CliStrings.New_NextSteps_HealthCheck, FshConstants.ApiHttpsPort).EscapeMarkup()}[/]");
 
         if (dockerEnvReady)
-            tree.AddNode($"[{FshConstants.DimColor}]Self-host:[/]        cd deploy/docker && docker compose up -d --build  [{FshConstants.DimColor}](secrets pre-generated in .env)[/]");
+            tree.AddNode($"[dim]{CliStrings.New_NextSteps_SelfHost.EscapeMarkup()}[/]");
 
-        tree.AddNode($"[{FshConstants.DimColor}]Documentation:[/]    {FshConstants.DocsUrl}");
+        tree.AddNode($"[dim]{CliText.Format(CliStrings.New_NextSteps_Documentation, FshConstants.DocsUrl).EscapeMarkup()}[/]");
 
-        AnsiConsole.Write(tree);
-        AnsiConsole.WriteLine();
+        console.Write(tree);
+        console.WriteLine();
     }
 }
