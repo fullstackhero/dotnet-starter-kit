@@ -33,7 +33,7 @@ front-ends and a CLI. Multitenancy, auth, auditing, billing, files, chat and mor
 | `deploy/` | Infra (docker, terraform, dokploy). |
 
 <!--#if (includeTools) -->
-The `fsh` CLI (Spectre.Console) lives in `src/Tools/CLI`.
+The `fsh` CLI (AnyCli + Spectre.Console) lives in `src/Tools/CLI`.
 
 <!--#endif -->
 ## Tech stack

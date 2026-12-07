@@ -2,6 +2,9 @@ namespace FSH.CLI.Infrastructure;
 
 internal static class FshConstants
 {
+    // Application identity
+    internal const string CliCommandName = "fsh";
+
     // NuGet package identifiers
     internal const string CliPackageId = "FullStackHero.CLI";
     internal const string TemplatePackageId = "FullStackHero.NET.StarterKit";
