@@ -139,8 +139,8 @@
     <PackageVersion Include="RabbitMQ.Client" Version="7.2.2" />
   </ItemGroup>
   <ItemGroup Label="CLI Tools">
-    <PackageVersion Include="AnyCli" Version="2.1.0" />
-    <PackageVersion Include="AnyCli.SpectreConsole" Version="2.1.0" />
+    <PackageVersion Include="AnyCli" Version="2.1.1" />
+    <PackageVersion Include="AnyCli.SpectreConsole" Version="2.1.1" />
     <PackageVersion Include="Microsoft.CodeAnalysis.ResxSourceGenerator" Version="5.0.0-1.25277.114" />
     <PackageVersion Include="Spectre.Console" Version="0.57.2" />
   </ItemGroup>
