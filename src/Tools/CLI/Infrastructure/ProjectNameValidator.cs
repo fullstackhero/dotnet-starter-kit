@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using FSH.CLI.Resources;
 
 namespace FSH.CLI.Infrastructure;
 
@@ -13,26 +14,26 @@ internal static partial class ProjectNameValidator
     internal static string? Validate(string name)
     {
         if (string.IsNullOrWhiteSpace(name))
-            return "Project name cannot be empty.";
+            return CliStrings.Validation_ProjectName_Empty;
 
         if (name.Length > 128)
-            return "Project name must be 128 characters or fewer.";
+            return CliStrings.Validation_ProjectName_TooLong;
 
         if (!ValidNamePattern().IsMatch(name))
-            return "Project name must start with a letter and contain only letters, digits, dots, hyphens, or underscores.";
+            return CliStrings.Validation_ProjectName_InvalidCharacters;
 
         if (name.StartsWith('.') || name.EndsWith('.'))
-            return "Project name cannot start or end with a dot.";
+            return CliStrings.Validation_ProjectName_DotEdges;
 
         if (name.Contains("..", StringComparison.Ordinal))
-            return "Project name cannot contain consecutive dots.";
+            return CliStrings.Validation_ProjectName_ConsecutiveDots;
 
         if (FshConstants.ReservedNames.Contains(name))
-            return $"'{name}' is a reserved name and cannot be used.";
+            return CliText.Format(CliStrings.Validation_ProjectName_Reserved, name);
 
         // Check for C# reserved keywords (common ones)
         if (IsCSharpKeyword(name))
-            return $"'{name}' is a C# keyword and cannot be used as a project name.";
+            return CliText.Format(CliStrings.Validation_ProjectName_Keyword, name);
 
         return null;
     }

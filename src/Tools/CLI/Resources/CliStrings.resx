@@ -1,0 +1,412 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Command_New_Description" xml:space="preserve">
+    <value>Create a new FullStackHero .NET project.</value>
+  </data>
+  <data name="Command_Doctor_Description" xml:space="preserve">
+    <value>Check your development environment for required tools.</value>
+  </data>
+  <data name="Command_Info_Description" xml:space="preserve">
+    <value>Show CLI and template version information.</value>
+  </data>
+  <data name="Command_Update_Description" xml:space="preserve">
+    <value>Update the FSH CLI tool and dotnet new template to the latest version.</value>
+  </data>
+  <data name="New_Parameter_Name" xml:space="preserve">
+    <value>Project name (e.g., MyApp). Used for solution, namespaces, and folder names.</value>
+  </data>
+  <data name="New_Parameter_Output" xml:space="preserve">
+    <value>Output directory. Defaults to ./&lt;name&gt;.</value>
+  </data>
+  <data name="New_Parameter_NoAspire" xml:space="preserve">
+    <value>Exclude the .NET Aspire AppHost project.</value>
+  </data>
+  <data name="New_Parameter_NoFrontend" xml:space="preserve">
+    <value>Exclude the React admin + dashboard client apps.</value>
+  </data>
+  <data name="New_Parameter_NoAgents" xml:space="preserve">
+    <value>Exclude the AI coding guides (AGENTS.md, CLAUDE.md, GEMINI.md, .agents/).</value>
+  </data>
+  <data name="New_Parameter_SkipInstall" xml:space="preserve">
+    <value>Skip 'npm install' for the React apps after scaffolding.</value>
+  </data>
+  <data name="New_Parameter_NonInteractive" xml:space="preserve">
+    <value>Skip interactive prompts and use defaults.</value>
+  </data>
+  <data name="New_Parameter_InitGit" xml:space="preserve">
+    <value>Initialize a git repository in the output directory.</value>
+  </data>
+  <data name="New_Parameter_DryRun" xml:space="preserve">
+    <value>Show what would be created without actually creating anything.</value>
+  </data>
+  <data name="New_Banner_Subtitle" xml:space="preserve">
+    <value>FullStackHero .NET Starter Kit</value>
+  </data>
+  <data name="New_DirectoryExists" xml:space="preserve">
+    <value>Directory '{0}' already exists and is not empty.</value>
+  </data>
+  <data name="New_DirectoryExistsHint" xml:space="preserve">
+    <value>Use --output to specify a different directory, or delete the existing one.</value>
+  </data>
+  <data name="New_OverwritePrompt" xml:space="preserve">
+    <value>Overwrite existing directory?</value>
+  </data>
+  <data name="New_DryRunComplete" xml:space="preserve">
+    <value>Dry run — no files were created.</value>
+  </data>
+  <data name="New_ScaffoldFailed" xml:space="preserve">
+    <value>Scaffolding failed. Check the output above for errors.</value>
+  </data>
+  <data name="New_NameRequired" xml:space="preserve">
+    <value>Project name is required in non-interactive mode. Pass it as: fsh new &lt;name&gt;</value>
+  </data>
+  <data name="New_ProjectNamePrompt" xml:space="preserve">
+    <value>Project name:</value>
+  </data>
+  <data name="New_IncludeAspirePrompt" xml:space="preserve">
+    <value>Include .NET Aspire AppHost?</value>
+  </data>
+  <data name="New_IncludeFrontendPrompt" xml:space="preserve">
+    <value>Include the React admin + dashboard apps?</value>
+  </data>
+  <data name="New_Summary_Heading" xml:space="preserve">
+    <value>Creating project:</value>
+  </data>
+  <data name="New_Summary_DryRun" xml:space="preserve">
+    <value>(dry run)</value>
+  </data>
+  <data name="New_Summary_Aspire" xml:space="preserve">
+    <value>Aspire:</value>
+  </data>
+  <data name="New_Summary_Frontend" xml:space="preserve">
+    <value>Frontend:</value>
+  </data>
+  <data name="New_Summary_AiGuides" xml:space="preserve">
+    <value>AI guides:</value>
+  </data>
+  <data name="New_Summary_Output" xml:space="preserve">
+    <value>Output:</value>
+  </data>
+  <data name="New_Summary_Yes" xml:space="preserve">
+    <value>yes</value>
+  </data>
+  <data name="New_Summary_No" xml:space="preserve">
+    <value>no</value>
+  </data>
+  <data name="New_Summary_FrontendYes" xml:space="preserve">
+    <value>yes (admin + dashboard)</value>
+  </data>
+  <data name="New_Summary_AiGuidesYes" xml:space="preserve">
+    <value>yes (AGENTS.md, CLAUDE.md, GEMINI.md, .agents/)</value>
+  </data>
+  <data name="New_Template_NotFound" xml:space="preserve">
+    <value>FSH template not found. Installing {0}...</value>
+  </data>
+  <data name="New_Template_Older" xml:space="preserve">
+    <value>FSH template v{0} is older than this CLI. Installing {1}...</value>
+  </data>
+  <data name="New_Template_InstallFailed" xml:space="preserve">
+    <value>Failed to install the template. Run manually: dotnet new install {0}</value>
+  </data>
+  <data name="New_Status_Scaffolding" xml:space="preserve">
+    <value>Scaffolding project...</value>
+  </data>
+  <data name="New_Status_InitializingGit" xml:space="preserve">
+    <value>Initializing git repository...</value>
+  </data>
+  <data name="New_Git_InitialCommit" xml:space="preserve">
+    <value>Initial project from FullStackHero .NET Starter Kit</value>
+  </data>
+  <data name="New_Status_InstallingNpm" xml:space="preserve">
+    <value>Installing {0} dependencies (npm install)...</value>
+  </data>
+  <data name="New_Npm_InstallFailed" xml:space="preserve">
+    <value>npm install failed for clients/{0}. Run it manually before 'npm run dev'.</value>
+  </data>
+  <data name="New_Npm_NotFound" xml:space="preserve">
+    <value>npm not found — skipped clients/{0}. Install Node.js, then run 'npm install' there.</value>
+  </data>
+  <data name="New_Update_Available" xml:space="preserve">
+    <value>A newer version of FSH CLI is available: {0} (current: {1})</value>
+  </data>
+  <data name="New_Update_Hint" xml:space="preserve">
+    <value>Run 'fsh update' to upgrade.</value>
+  </data>
+  <data name="New_Success" xml:space="preserve">
+    <value>Project created successfully!</value>
+  </data>
+  <data name="New_NextSteps_Title" xml:space="preserve">
+    <value>Next Steps</value>
+  </data>
+  <data name="New_NextSteps_Cd" xml:space="preserve">
+    <value>cd {0}</value>
+  </data>
+  <data name="New_NextSteps_Run" xml:space="preserve">
+    <value>dotnet run --project {0}</value>
+  </data>
+  <data name="New_NextSteps_AspireDashboard" xml:space="preserve">
+    <value>Aspire dashboard: https://localhost:{0}</value>
+  </data>
+  <data name="New_NextSteps_AspireFrontend" xml:space="preserve">
+    <value>Aspire launches the admin + dashboard apps automatically.</value>
+  </data>
+  <data name="New_NextSteps_AdminApp" xml:space="preserve">
+    <value>cd clients/admin &amp;&amp; npm run dev      (→ http://localhost:5173)</value>
+  </data>
+  <data name="New_NextSteps_DashboardApp" xml:space="preserve">
+    <value>cd clients/dashboard &amp;&amp; npm run dev  (→ http://localhost:5174)</value>
+  </data>
+  <data name="New_NextSteps_NpmInstallHint" xml:space="preserve">
+    <value>Run 'npm install' in clients/admin and clients/dashboard first.</value>
+  </data>
+  <data name="New_NextSteps_ApiDocs" xml:space="preserve">
+    <value>API docs:         https://localhost:{0}/scalar</value>
+  </data>
+  <data name="New_NextSteps_HealthCheck" xml:space="preserve">
+    <value>Health check:     https://localhost:{0}/health/live</value>
+  </data>
+  <data name="New_NextSteps_SelfHost" xml:space="preserve">
+    <value>Self-host:        cd deploy/docker &amp;&amp; docker compose up -d --build  (secrets pre-generated in .env)</value>
+  </data>
+  <data name="New_NextSteps_Documentation" xml:space="preserve">
+    <value>Documentation:    {0}</value>
+  </data>
+  <data name="Validation_ProjectName_Empty" xml:space="preserve">
+    <value>Project name cannot be empty.</value>
+  </data>
+  <data name="Validation_ProjectName_TooLong" xml:space="preserve">
+    <value>Project name must be 128 characters or fewer.</value>
+  </data>
+  <data name="Validation_ProjectName_InvalidCharacters" xml:space="preserve">
+    <value>Project name must start with a letter and contain only letters, digits, dots, hyphens, or underscores.</value>
+  </data>
+  <data name="Validation_ProjectName_DotEdges" xml:space="preserve">
+    <value>Project name cannot start or end with a dot.</value>
+  </data>
+  <data name="Validation_ProjectName_ConsecutiveDots" xml:space="preserve">
+    <value>Project name cannot contain consecutive dots.</value>
+  </data>
+  <data name="Validation_ProjectName_Reserved" xml:space="preserve">
+    <value>'{0}' is a reserved name and cannot be used.</value>
+  </data>
+  <data name="Validation_ProjectName_Keyword" xml:space="preserve">
+    <value>'{0}' is a C# keyword and cannot be used as a project name.</value>
+  </data>
+  <data name="Update_Header" xml:space="preserve">
+    <value>Updating FSH tools...</value>
+  </data>
+  <data name="Update_Step_Cli" xml:space="preserve">
+    <value>Updating FSH CLI</value>
+  </data>
+  <data name="Update_Step_Template" xml:space="preserve">
+    <value>Updating FSH template</value>
+  </data>
+  <data name="Update_Step_Done" xml:space="preserve">
+    <value>{0}: done</value>
+  </data>
+  <data name="Update_Step_Failed" xml:space="preserve">
+    <value>{0}: failed (exit code {1})</value>
+  </data>
+  <data name="Update_AllComplete" xml:space="preserve">
+    <value>All updates complete.</value>
+  </data>
+  <data name="Update_SomeFailed" xml:space="preserve">
+    <value>Some updates failed. Check the output above.</value>
+  </data>
+  <data name="Info_Header" xml:space="preserve">
+    <value>FullStackHero .NET Starter Kit CLI</value>
+  </data>
+  <data name="Info_Column_Key" xml:space="preserve">
+    <value>Key</value>
+  </data>
+  <data name="Info_Column_Value" xml:space="preserve">
+    <value>Value</value>
+  </data>
+  <data name="Info_Row_CliVersion" xml:space="preserve">
+    <value>CLI Version</value>
+  </data>
+  <data name="Info_Row_LatestCli" xml:space="preserve">
+    <value>Latest CLI</value>
+  </data>
+  <data name="Info_Row_Template" xml:space="preserve">
+    <value>Template</value>
+  </data>
+  <data name="Info_Row_LatestTemplate" xml:space="preserve">
+    <value>Latest Template</value>
+  </data>
+  <data name="Info_Row_DotNetSdk" xml:space="preserve">
+    <value>.NET SDK</value>
+  </data>
+  <data name="Info_Row_Documentation" xml:space="preserve">
+    <value>Documentation</value>
+  </data>
+  <data name="Info_Row_ReleaseNotes" xml:space="preserve">
+    <value>Release Notes</value>
+  </data>
+  <data name="Info_UpdateAvailable" xml:space="preserve">
+    <value>{0} (update available — run 'fsh update')</value>
+  </data>
+  <data name="Info_UpToDate" xml:space="preserve">
+    <value>{0} (up to date)</value>
+  </data>
+  <data name="Info_CouldNotCheck" xml:space="preserve">
+    <value>could not check</value>
+  </data>
+  <data name="Info_NotInstalled" xml:space="preserve">
+    <value>not installed</value>
+  </data>
+  <data name="Info_VersionPrefix" xml:space="preserve">
+    <value>v{0}</value>
+  </data>
+  <data name="Info_LatestTemplate_UpdateAvailable" xml:space="preserve">
+    <value>{0} (update available)</value>
+  </data>
+  <data name="Info_LatestTemplate_UpToDate" xml:space="preserve">
+    <value>{0} (up to date)</value>
+  </data>
+  <data name="Info_SdkVersion" xml:space="preserve">
+    <value>v{0}</value>
+  </data>
+  <data name="Doctor_Header" xml:space="preserve">
+    <value>FSH Doctor — checking your development environment</value>
+  </data>
+  <data name="Doctor_Status_Running" xml:space="preserve">
+    <value>Running checks...</value>
+  </data>
+  <data name="Doctor_Column_Check" xml:space="preserve">
+    <value>Check</value>
+  </data>
+  <data name="Doctor_Column_Status" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="Doctor_Column_Details" xml:space="preserve">
+    <value>Details</value>
+  </data>
+  <data name="Doctor_Status_Pass" xml:space="preserve">
+    <value>PASS</value>
+  </data>
+  <data name="Doctor_Status_Warn" xml:space="preserve">
+    <value>WARN</value>
+  </data>
+  <data name="Doctor_Status_Fail" xml:space="preserve">
+    <value>FAIL</value>
+  </data>
+  <data name="Doctor_Status_Unknown" xml:space="preserve">
+    <value>?</value>
+  </data>
+  <data name="Doctor_Check_DotNetSdk" xml:space="preserve">
+    <value>.NET SDK</value>
+  </data>
+  <data name="Doctor_DotNet_NotFound" xml:space="preserve">
+    <value>Not found. Install from https://dotnet.microsoft.com</value>
+  </data>
+  <data name="Doctor_DotNet_Version" xml:space="preserve">
+    <value>v{0}</value>
+  </data>
+  <data name="Doctor_DotNet_Unsupported" xml:space="preserve">
+    <value>v{0} (requires .NET 10+)</value>
+  </data>
+  <data name="Doctor_Check_Git" xml:space="preserve">
+    <value>Git</value>
+  </data>
+  <data name="Doctor_Git_NotFound" xml:space="preserve">
+    <value>Not found. Install from https://git-scm.com</value>
+  </data>
+  <data name="Doctor_Check_Docker" xml:space="preserve">
+    <value>Docker</value>
+  </data>
+  <data name="Doctor_Docker_NotFound" xml:space="preserve">
+    <value>Not found. Install from https://docker.com</value>
+  </data>
+  <data name="Doctor_Docker_NotRunning" xml:space="preserve">
+    <value>Installed but not running. Start Docker Desktop.</value>
+  </data>
+  <data name="Doctor_Check_Template" xml:space="preserve">
+    <value>FSH Template</value>
+  </data>
+  <data name="Doctor_Template_NotFound" xml:space="preserve">
+    <value>Not installed. Run: dotnet new install {0}</value>
+  </data>
+  <data name="Doctor_Check_Ports" xml:space="preserve">
+    <value>Ports</value>
+  </data>
+  <data name="Doctor_Ports_Unknown" xml:space="preserve">
+    <value>Could not check (assuming available)</value>
+  </data>
+  <data name="Doctor_Ports_Available" xml:space="preserve">
+    <value>All available ({0})</value>
+  </data>
+  <data name="Doctor_Ports_InUse" xml:space="preserve">
+    <value>In use: {0}</value>
+  </data>
+  <data name="Doctor_AllPassed" xml:space="preserve">
+    <value>All checks passed. You're ready to go!</value>
+  </data>
+  <data name="Doctor_Failures" xml:space="preserve">
+    <value>Some required tools are missing. Install them before continuing.</value>
+  </data>
+  <data name="Doctor_Warnings" xml:space="preserve">
+    <value>Some optional checks need attention. See details above.</value>
+  </data>
+  <data name="Process_CouldNotStart" xml:space="preserve">
+    <value>Could not start '{0}'.</value>
+  </data>
+</root>

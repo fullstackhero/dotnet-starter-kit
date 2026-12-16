@@ -1,61 +1,73 @@
+using AnyCli.Commands.Execution;
+using AnyCli.SpectreConsole;
 using FSH.CLI.Infrastructure;
+using FSH.CLI.Resources;
 using Spectre.Console;
-using Spectre.Console.Cli;
 
 namespace FSH.CLI.Commands;
 
-public sealed class UpdateCommand : AsyncCommand
+public sealed class UpdateCommand : NoParametersAsyncCommand<CliExitCode>
 {
-    public override async Task<int> ExecuteAsync(CommandContext context, CancellationToken cancellationToken)
+    public override async Task<CliExitCode> ExecuteAsync(CommandContext context, CancellationToken cancellationToken)
     {
-        AnsiConsole.MarkupLine($"[bold {FshConstants.AccentColor}]Updating FSH tools...[/]");
-        AnsiConsole.WriteLine();
+        ArgumentNullException.ThrowIfNull(context);
+
+        IAnsiConsole console = context.GetAnsiConsole(WritingTo.Output);
+
+        console.MarkupLine($"[bold {FshConstants.AccentColor}]{CliStrings.Update_Header}[/]");
+        console.WriteLine();
 
         bool cliSuccess = await RunUpdateStepAsync(
-            "Updating FSH CLI",
+            console,
+            CliStrings.Update_Step_Cli,
             "dotnet", $"tool update -g {FshConstants.CliPackageId}",
             cancellationToken).ConfigureAwait(false);
 
         bool templateSuccess = await RunUpdateStepAsync(
-            "Updating FSH template",
+            console,
+            CliStrings.Update_Step_Template,
             "dotnet", $"new install {FshConstants.TemplatePackageId}",
             cancellationToken).ConfigureAwait(false);
 
-        AnsiConsole.WriteLine();
+        console.WriteLine();
 
         bool allSuccess = cliSuccess && templateSuccess;
         if (allSuccess)
         {
-            AnsiConsole.MarkupLine($"[{FshConstants.SuccessColor}]All updates complete.[/]");
+            console.MarkupLine($"[{FshConstants.SuccessColor}]{CliStrings.Update_AllComplete.EscapeMarkup()}[/]");
         }
         else
         {
-            AnsiConsole.MarkupLine($"[{FshConstants.WarningColor}]Some updates failed. Check the output above.[/]");
+            console.MarkupLine($"[{FshConstants.WarningColor}]{CliStrings.Update_SomeFailed.EscapeMarkup()}[/]");
         }
 
-        return allSuccess ? 0 : 1;
+        return allSuccess ? CliExitCode.Success : CliExitCode.Failure;
     }
 
     private static async Task<bool> RunUpdateStepAsync(
-        string description, string command, string arguments, CancellationToken cancellationToken)
+        IAnsiConsole console,
+        string description,
+        string command,
+        string arguments,
+        CancellationToken cancellationToken)
     {
-        return await AnsiConsole.Status()
+        return await console.Status()
             .Spinner(Spinner.Known.Dots)
             .SpinnerStyle(Style.Parse(FshConstants.AccentColor))
             .StartAsync(description, async _ =>
             {
                 int exitCode = await ProcessRunner.RunAsync(
-                    command, arguments,
+                    command, arguments, console,
                     showOutput: false,
                     cancellationToken: cancellationToken).ConfigureAwait(false);
 
                 if (exitCode == 0)
                 {
-                    AnsiConsole.MarkupLine($"  [{FshConstants.SuccessColor}]{description}: done[/]");
+                    console.MarkupLine($"  [{FshConstants.SuccessColor}]{CliText.Format(CliStrings.Update_Step_Done, description.EscapeMarkup())}[/]");
                     return true;
                 }
 
-                AnsiConsole.MarkupLine($"  [{FshConstants.ErrorColor}]{description}: failed (exit code {exitCode})[/]");
+                console.MarkupLine($"  [{FshConstants.ErrorColor}]{CliText.Format(CliStrings.Update_Step_Failed, description.EscapeMarkup(), exitCode)}[/]");
                 return false;
             }).ConfigureAwait(false);
     }

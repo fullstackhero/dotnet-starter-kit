@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using FSH.CLI.Resources;
 using Spectre.Console;
 
 namespace FSH.CLI.Infrastructure;
@@ -14,10 +15,13 @@ internal static class ProcessRunner
     internal static async Task<int> RunAsync(
         string fileName,
         string arguments,
+        IAnsiConsole console,
         string? workingDirectory = null,
         bool showOutput = true,
         CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(console);
+
         var psi = new ProcessStartInfo(fileName, arguments)
         {
             RedirectStandardOutput = true,
@@ -37,11 +41,11 @@ internal static class ProcessRunner
         });
 
         Task outputTask = showOutput
-            ? StreamOutputAsync(process.StandardOutput, FshConstants.DimColor)
+            ? StreamOutputAsync(process.StandardOutput, FshConstants.DimColor, console)
             : process.StandardOutput.ReadToEndAsync(cancellationToken);
 
         Task errorTask = showOutput
-            ? StreamOutputAsync(process.StandardError, FshConstants.ErrorColor)
+            ? StreamOutputAsync(process.StandardError, FshConstants.ErrorColor, console)
             : process.StandardError.ReadToEndAsync(cancellationToken);
 
         await Task.WhenAll(outputTask, errorTask).ConfigureAwait(false);
@@ -113,7 +117,7 @@ internal static class ProcessRunner
         };
 
         using var process = Process.Start(psi);
-        if (process is null) return (1, $"Could not start '{fileName}'.");
+        if (process is null) return (1, CliText.Format(CliStrings.Process_CouldNotStart, fileName));
 
         using var registration = cancellationToken.Register(() =>
         {
@@ -132,13 +136,13 @@ internal static class ProcessRunner
         return (process.ExitCode, output);
     }
 
-    private static async Task StreamOutputAsync(StreamReader reader, string color)
+    private static async Task StreamOutputAsync(StreamReader reader, string color, IAnsiConsole console)
     {
         while (await reader.ReadLineAsync().ConfigureAwait(false) is { } line)
         {
             if (!string.IsNullOrWhiteSpace(line))
             {
-                AnsiConsole.MarkupLine($"  [{color}]{line.EscapeMarkup()}[/]");
+                console.MarkupLine($"  [{color}]{line.EscapeMarkup()}[/]");
             }
         }
     }

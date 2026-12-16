@@ -17,20 +17,23 @@
     <AssemblyVersion>10.0.0.0</AssemblyVersion>
     <FileVersion>10.0.0.0</FileVersion>
 
-    <!-- Trim for smaller tool size -->
-    <PublishTrimmed>false</PublishTrimmed>
-    <SuppressTrimAnalysisWarnings>true</SuppressTrimAnalysisWarnings>
+    <PublishTrimmed>true</PublishTrimmed>
 
     <!-- Suppress analyzer noise for CLI tool:
          CA1031 = catch general exceptions (acceptable for CLI best-effort operations)
-         CA1515 = types can be internal (Spectre.Console.Cli requires public commands)
+         CA1515 = types can be internal (AnyCli requires public commands and parameter types)
          S1075  = hardcoded URIs (URLs are constants, not configurable paths) -->
     <NoWarn>$(NoWarn);CA1031;CA1515;S1075</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="AnyCli" />
+    <PackageReference Include="AnyCli.SpectreConsole" />
+    <PackageReference Include="Microsoft.CodeAnalysis.ResxSourceGenerator">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers</IncludeAssets>
+    </PackageReference>
     <PackageReference Include="Spectre.Console" />
-    <PackageReference Include="Spectre.Console.Cli" />
   </ItemGroup>
 
   <ItemGroup>

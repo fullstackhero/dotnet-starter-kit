@@ -129,7 +129,7 @@ dotnet run --project src/Host/FSH.Starter.AppHost
 | `src/Host/FSH.Starter.Api` | Composition-root Web API host |
 | `src/Host/FSH.Starter.AppHost` | .NET Aspire orchestrator (Postgres, Valkey, RustFS, migrator, API, both React apps) |
 | `src/Host/FSH.Starter.DbMigrator` | One-shot migrate/seed runner (DB is **not** migrated at API startup) |
-| `src/Tools/CLI` | The `fsh` CLI (Spectre.Console) |
+| `src/Tools/CLI` | The `fsh` CLI (AnyCli + Spectre.Console) |
 | `clients/admin`, `clients/dashboard` | The two React apps |
 | `deploy/` | Docker Compose, Terraform (AWS), Dokploy |
 | `src/Tests/` | Unit, Architecture (NetArchTest), Integration (Testcontainers) |
