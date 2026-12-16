@@ -123,6 +123,9 @@
     <!-- Same story for Microsoft.Bcl.Cryptography: it floats in at 10.0.2 (via Cryptography.Pkcs/Xml), which
          carries GHSA-jhxf-6qff-p2jg (HIGH, CVE-2026-128145). Bump in lockstep with the .NET 10 patch line. -->
     <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
+    <!-- Microsoft.AspNetCore.Identity.EntityFrameworkCore floats in at 10.0.14 (via Finbuckle.MultiTenant.Identity.EntityFrameworkCore),
+         which carries GHSA-47j5-f64q-w7xc (CVE-2026-136581). Bump in lockstep with the .NET 10 patch line. -->
+    <PackageVersion Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.16" />
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.11.0" />
     <PackageVersion Include="System.IdentityModel.Tokens.Jwt" Version="8.23.0" />
     <PackageVersion Include="Shouldly" Version="4.3.0" />
