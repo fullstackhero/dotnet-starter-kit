@@ -297,7 +297,7 @@ internal sealed class UserRegistrationService(
         string source,
         CancellationToken cancellationToken = default)
     {
-        await userManager.AddToRoleAsync(user, RoleConstants.Basic);
+        await AssignDefaultRoleAsync(user);
 
         var defaultGroups = await db.Groups
             .AsNoTracking()
@@ -312,6 +312,34 @@ internal sealed class UserRegistrationService(
         if (defaultGroups.Count > 0)
         {
             await db.SaveChangesAsync(cancellationToken);
+        }
+    }
+
+    // The user row is already saved when the Basic role is granted. If the grant fails, remove the
+    // row before failing: left behind, it is an account with no permissions, and a retry with the same
+    // e-mail is refused as a duplicate (an external sign-in would find and return the role-less account).
+    private async Task AssignDefaultRoleAsync(FshUser user)
+    {
+        IdentityResult result;
+        try
+        {
+            result = await userManager.AddToRoleAsync(user, RoleConstants.Basic);
+        }
+        catch
+        {
+            // e.g. the tenant has no Basic role: the store throws instead of returning a failed result
+            await userManager.DeleteAsync(user);
+            throw;
+        }
+
+        if (!result.Succeeded)
+        {
+            await userManager.DeleteAsync(user);
+            throw new CustomException(
+                "Unable to register the user.",
+                result.Errors.Select(error => error.Description).ToList(),
+                HttpStatusCode.InternalServerError)
+                .Localized<IdentityResources>("Identity.UnableToRegisterUser");
         }
     }
 
