@@ -14,6 +14,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 
 namespace Identity.Tests.Services;
@@ -51,7 +52,8 @@ public sealed class ConfirmEmailMessageTests
             Substitute.For<IMailService>(),
             tenant,
             Substitute.For<IOutboxStore>(),
-            localizer);
+            localizer,
+            NullLogger<UserRegistrationService>.Instance);
         var code = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes("token"));
 
         var previous = CultureInfo.CurrentUICulture;

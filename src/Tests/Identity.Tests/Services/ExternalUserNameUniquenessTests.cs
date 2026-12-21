@@ -11,6 +11,7 @@ using FSH.Modules.Identity.Localization;
 using FSH.Modules.Identity.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 
 namespace Identity.Tests.Services;
@@ -49,7 +50,8 @@ public sealed class ExternalUserNameUniquenessTests
             Substitute.For<IMailService>(),
             tenant,
             Substitute.For<IOutboxStore>(),
-            Substitute.For<IStringLocalizer<IdentityResources>>());
+            Substitute.For<IStringLocalizer<IdentityResources>>(),
+            NullLogger<UserRegistrationService>.Instance);
     }
 
     private async Task<string> AttemptExternalSignInAsync(string takenUserName)
