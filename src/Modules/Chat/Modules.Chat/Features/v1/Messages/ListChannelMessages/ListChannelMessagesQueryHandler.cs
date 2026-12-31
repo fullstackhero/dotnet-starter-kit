@@ -40,15 +40,14 @@ public sealed class ListChannelMessagesQueryHandler(
             q = q.Where(m => m.Id.CompareTo(beforeId) < 0);
         }
 
-        var rows = await q
+        var dtos = await q
             .OrderByDescending(m => m.Id)
             .Take(query.PageSize)
-            .Include(m => m.Attachments)
             .AsNoTracking()
+            .Select(ChatMappers.MessageToDtoExpression())
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
-        var dtos = rows.Select(m => m.ToDto()).ToList();
         var resolved = await ChatAttachmentUrls.ResolveAsync(dtos, mediator, cancellationToken).ConfigureAwait(false);
         return resolved.AsReadOnly();
     }

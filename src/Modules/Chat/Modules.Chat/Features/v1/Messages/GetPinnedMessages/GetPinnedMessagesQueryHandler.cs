@@ -31,16 +31,14 @@ public sealed class GetPinnedMessagesQueryHandler(
             ?? throw new NotFoundException("Channel not found.").Localized<ChatResources>("Chat.ChannelNotFound");
         channel.RequireMember(currentUserId);
 
-        var rows = await db.Messages
+        var dtos = await db.Messages
             .Where(m => m.ChannelId == query.ChannelId && m.IsPinned)
             .OrderByDescending(m => m.PinnedAtUtc)
-            .Include(m => m.Attachments)
-            .Include(m => m.Mentions)
             .AsNoTracking()
+            .Select(ChatMappers.MessageToDtoExpression())
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
-        var dtos = rows.Select(m => m.ToDto()).ToList();
         var resolved = await ChatAttachmentUrls.ResolveAsync(dtos, mediator, cancellationToken).ConfigureAwait(false);
         return resolved.AsReadOnly();
     }
